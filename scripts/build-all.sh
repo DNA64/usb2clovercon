@@ -3,6 +3,6 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 for board in pico pico_w pico2 pico2_w; do
-  "$root/scripts/build.sh" "$board" "${1:-}"
+  bash "$root/scripts/build.sh" "$board" "${1:-}"
 done
 cd "$root/dist" && sha256sum *.uf2 > SHA256SUMS && cat SHA256SUMS

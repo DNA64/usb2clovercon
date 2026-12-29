@@ -89,13 +89,13 @@ The key and button maps live in `src/hid_gamepad.c` (`keymap[]` and `parse_mouse
 The plug carries 6 contacts: **3.3 V, GND, SDA, SCL, DETECT** and one unused. Colours vary
 between cables, so **find each wire with a multimeter's continuity mode** against the plug.
 The usual pinout is: 1 = 3.3 V, 2 = SCL, 3 = DETECT, 4 = NC, 5 = SDA, 6 = GND. Check it
-against a diagram of your connector before you solder. The NES Classic and SNES Classic 
+against a diagram of your connector before you solder.
 
 | Plug wire | Player 1 → Pico | Player 2 → Pico |
 |---|---|---|
 | SDA | GP4 (pin 6) | GP2 (pin 4) |
 | SCL | GP5 (pin 7) | GP3 (pin 5) |
-| DETECT | GP6 (pin 9) | GP7 (pin 10) | leave unconnected |
+| DETECT | leave unconnected | leave unconnected |
 | GND | GND (pin 8) | GND (pin 3) |
 | 3.3 V | **leave unconnected** (see Power) | leave unconnected |
 
