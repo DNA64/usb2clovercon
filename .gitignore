@@ -1,0 +1,10 @@
+build/
+build-*/
+dist/
+*.uf2
+*.elf
+*.bin
+*.hex
+*.dis
+*.map
+a.out

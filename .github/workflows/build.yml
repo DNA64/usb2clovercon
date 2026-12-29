@@ -1,0 +1,114 @@
+name: Build firmware
+
+# Builds every board variant on each push and pull request.
+# Pushing a tag like v1.0.0 also publishes a GitHub Release with all the .uf2 files.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PICO_SDK_VERSION: "2.1.1"
+
+jobs:
+  test:
+    name: Host test (HID parser)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run the parser test
+        run: |
+          gcc -Wall -Wextra -Isrc tests/test_parser.c src/hid_parser.c -o test_parser
+          ./test_parser
+
+  build:
+    name: ${{ matrix.board }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        board: [pico, pico_w, pico2, pico2_w]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            cmake ninja-build gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib build-essential
+
+      - name: Cache the Pico SDK
+        id: sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/pico-sdk
+          key: pico-sdk-${{ env.PICO_SDK_VERSION }}-tinyusb-cyw43
+
+      - name: Fetch the Pico SDK
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          git clone --depth 1 --branch "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk.git ~/pico-sdk
+          git -C ~/pico-sdk submodule update --init --depth 1 lib/tinyusb lib/cyw43-driver
+
+      - name: Work out the version
+        id: version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=dev-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        run: |
+          export PICO_SDK_PATH="$HOME/pico-sdk"
+          scripts/build.sh "${{ matrix.board }}" "${{ steps.version.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: uf2-${{ matrix.board }}
+          path: dist/*.uf2
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    needs: [test, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: uf2-*
+          path: dist
+          merge-multiple: true
+
+      - name: Checksums and notes
+        id: notes
+        run: |
+          cd dist
+          ls -l
+          test "$(ls *.uf2 | wc -l)" -eq 4
+          sha256sum *.uf2 > SHA256SUMS
+          cd ..
+          notes="release-notes/${GITHUB_REF_NAME}.md"
+          if [ ! -f "$notes" ]; then
+            notes="$RUNNER_TEMP/notes.md"
+            printf 'USB2CLOVERCON %s\n\nSee README.md for which file to use, controls and wiring.\n' "$GITHUB_REF_NAME" > "$notes"
+          fi
+          echo "path=$notes" >> "$GITHUB_OUTPUT"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: USB2CLOVERCON ${{ github.ref_name }}
+          body_path: ${{ steps.notes.outputs.path }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: |
+            dist/*.uf2
+            dist/SHA256SUMS
