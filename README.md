@@ -1,25 +1,29 @@
 # USB2CLOVERCON: USB Keyboard, Mouse and Controller support for the NES / SNES Classic Edition
 
 "Clover" was Nintendo's codename for the NES and SNES Classic, and "clovercon" is what the
-console calls its controllers.
+console calls its controllers, so the projects name seemed fitting.
+
+
+## What is it?
 
 Firmware for a **Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W** that connects to the controller port of the
 NES Classic or SNES Classic. A USB gamepad goes
 into the Pico's micro-USB port through an OTG adapter. With a small powered USB hub, one Pico can
 handle **two players**: one gamepad per console port.
 
-> **Status:** tested and working on a real NES Classic with a Pico 2 W and a SEGA Genesis Mini USB
-> pad. The other boards run the same code but haven't been tested on hardware yet. If something
-> misbehaves, start with the UART log (see "Debugging").
+> **Status:** tested and working on a genuine NES Classic Edition with a Pico 2 W and a SEGA Genesis Mini USB
+> pad. The other boards should run the same code but haven't been tested yet. If something
+> misbehaves, please start with the UART log (see "Debugging").
 >
 > **Download:** ready-made firmware for every board is on the [Releases](../../releases) page.
 
 ## Why the Pico and not the ESP32
 
+I was originally going to use an Arduino or ESP32, but the Pico seemed like the best option. 
 The adapter must do two jobs: act as a USB *host* and act as an I²C *slave* that answers the
 console within microseconds.
 
-* The RP2040 does both in hardware. TinyUSB drives the native port as a host, and the I²C
+* The RP2040 does both in hardware. TinyUSB drives the native microUSB port as a host, and the I²C
   block supports slave mode with clock stretching. The I²C interrupts run on core 1, so USB
   activity on core 0 can never make the console wait.
 * The classic ESP32 has no USB host. The ESP32-S2/S3 do, but their I²C slave driver is
@@ -73,7 +77,7 @@ Keyboards and mice work too. A keyboard and a mouse on the same USB receiver cou
 
 The key and button maps live in `src/hid_gamepad.c` (`keymap[]` and `parse_mouse()`).
 
-## Parts
+## What you'll need to make your own
 
 * Raspberry Pi Pico, Pico W, Pico 2 or Pico 2 W
 * Micro-USB OTG adapter (or a micro-USB-to-USB-A OTG cable)
@@ -84,7 +88,7 @@ The key and button maps live in `src/hid_gamepad.c` (`keymap[]` and `parse_mouse
 
 ## Wiring
 
-### Console plug (Wii extension connector)
+### Console plug (Wii or NES/SNES Classic extension cable)
 
 The plug carries 6 contacts: **3.3 V, GND, SDA, SCL, DETECT** and one unused. Colours vary
 between cables, so **find each wire with a multimeter's continuity mode** against the plug.
@@ -120,9 +124,9 @@ Do **not** connect a computer to the Pico's USB port while 5 V is applied to VBU
 GP0 (pin 1) = TX at 115200 baud. Connect it to a USB-serial adapter's RX (and GND) to see the log.
 
 ```
- Console port ──SDA/SCL/DET/GND──► Pico GP4/GP5/GP6 ─┐
- (P2 optional) ──SDA/SCL/DET/GND──► Pico GP2/GP3/GP7 ─┤  RP2040
- 5 V supply ──────────────────────► VBUS (pin 40)     │
+ Console port   ──SDA/SCL/DET/GND──► Pico GP4/GP5/GP6 ─┐
+ (P2 optional)  ──SDA/SCL/DET/GND──► Pico GP2/GP3/GP7 ─┤  RP2040
+ 5 V supply  ──────────────────────► VBUS (pin 40)     │
  USB pad ──► [hub] ──► OTG adapter ──► micro-USB  ─────┘
 ```
 
@@ -202,7 +206,7 @@ publishes that state through a hardware spin lock.
 
 On a Pico W / Pico 2 W the LED is driven through the wireless chip; the W builds handle that.
 
-## SEGA Genesis / Mega Drive Mini pads
+## SEGA Genesis / Mega Drive Mini USB Gamepads
 
 * **3-button pad:** B → B, C → A, A → SELECT, Start → START. Hold **A + Start** for one second to open the menu.
 * **6-button pad:** B → B, C → A, A → Y, Y → X, X → L, Z → R, Mode → SELECT. Hold **Mode + Start** for one second to open the menu.
