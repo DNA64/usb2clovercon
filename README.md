@@ -93,7 +93,7 @@ The key and button maps live in `src/hid_gamepad.c` (`keymap[]` and `parse_mouse
 The plug carries 6 contacts: **3.3 V, GND, SDA, SCL, DETECT** and one unused. Colours vary
 between cables, so **find each wire with a multimeter's continuity mode** against the plug.
 The usual pinout is: 1 = 3.3 V, 2 = SCL, 3 = DETECT, 4 = NC, 5 = SDA, 6 = GND. Check it
-against a diagram of your connector before you solder.
+against a diagram of your connector before you solder. Only 3 wires are needed, follow the diagram below.
 
 | Plug wire | Player 1 → Pico | Player 2 → Pico |
 |---|---|---|
